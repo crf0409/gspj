@@ -1,0 +1,55 @@
+# PointNeXt-S for custom bone segmentation (3 classes: femur, tibia, clutter)
+
+model:
+  NAME: BaseSeg
+  encoder_args:
+    NAME: PointNextEncoder
+    blocks: [1, 1, 1, 1, 1]
+    strides: [1, 4, 4, 4, 4]
+    sa_layers: 2
+    sa_use_res: True
+    width: 32
+    in_channels: 4  # color(3) + height(1)
+    expansion: 4
+    radius: 0.1
+    nsample: 32
+    aggr_args:
+      feature_type: 'dp_fj'
+      reduction: 'max'
+    group_args:
+      NAME: 'ballquery'
+      normalize_dp: True
+    conv_args:
+      order: conv-norm-act
+    act_args:
+      act: 'relu'
+    norm_args:
+      norm: 'bn'
+  decoder_args:
+    NAME: PointNextDecoder
+  cls_args:
+    NAME: SegHead
+    num_classes: 3
+    in_channels: null
+    norm_args:
+      norm: 'bn'
+
+num_classes: 3
+
+dataset:
+  common:
+    NAME: S3DIS
+    data_root: data/S3DIS/s3disfull
+    test_area: 5
+    voxel_size: 0.04
+
+# do not conduct rotation in small model.
+datatransforms:
+  train: [PointsToTensor, PointCloudScaling, PointCloudXYZAlign, PointCloudJitter]
+  val: [PointsToTensor, PointCloudXYZAlign]
+  vote: []
+  kwargs:
+    gravity_dim: 2
+    scale: [0.9, 1.1]
+    jitter_sigma: 0.005
+    jitter_clip: 0.02

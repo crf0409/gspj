@@ -1,0 +1,85 @@
+# OctFormer config for bone point cloud semantic segmentation
+# 3 classes: Background(0), Femur(1), Tibia(2)
+
+SOLVER:
+  gpu: 0,
+  run: train
+  logdir: logs/bone/octformer
+  best_val: max:mIoU_part
+
+  ckpt_num: 50
+  max_epoch: 100
+  test_every_epoch: 2
+  log_per_iter: 5
+
+  weight_decay: 0.05
+  type: adamw_attn
+
+  lr: 0.002
+  lr_type: step_warmup
+  milestones: (60,85)
+  port: 10002
+
+DATA:
+  train:
+    name: scannet
+
+    # octree building
+    depth: 10
+    full_depth: 2
+
+    # data augmentations
+    distort: True
+    angle: (5, 5, 180)
+    scale: 0.2
+    jitter: 0.1
+    flip: (0.5, 0.5, 0.0)
+    uniform: False
+    cutmix: 0.0
+    crop_ratio: 0.8
+    max_npt: 80000
+
+    # data loading
+    location: data/bone.npz/train
+    filelist: data/bone.npz/bone_train.txt
+    batch_size: 16
+    shuffle: True
+    num_workers: 4
+
+  test:
+    name: scannet
+
+    # octree building
+    depth: 10
+    full_depth: 2
+
+    # data augmentations
+    distort: False
+    angle: (5, 5, 180)
+    scale: 0.2
+    jitter: 0.1
+    flip: (0.5, 0.5, 0.0)
+    uniform: False
+    crop_ratio: 0.8
+    max_npt: -1
+    cutmix: 0.0
+
+    # data loading
+    location: data/bone.npz/train
+    filelist: data/bone.npz/bone_val.txt
+    batch_size: 4
+    shuffle: False
+    num_workers: 2
+
+MODEL:
+  name: octsegformer_bone
+  feature: NDP
+  channel: 7
+  nout: 3
+  nempty: True
+  interp: nearest
+  sync_bn: False
+
+LOSS:
+  mask: -1
+  num_class: 3
